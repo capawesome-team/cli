@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import pathModule from 'path';
 import { z } from 'zod';
 import { isInteractive } from '@/utils/environment.js';
-import { writeFile } from '@/utils/file.js';
+import { pathExists, writeFile } from '@/utils/file.js';
 import { prompt } from '@/utils/prompt.js';
 import { defineCommand, defineOptions } from 'zodline';
 
@@ -34,10 +34,18 @@ export default defineCommand({
           message: 'Key size must be 2048, 3072, or 4096 bits.',
         })
         .describe('The RSA key size in bits. Must be 2048, 3072, or 4096. Defaults to 2048.'),
+      overwrite: z.boolean().optional().describe('Overwrite the key files if they already exist.'),
     }),
   ),
   action: async (options, _args) => {
-    const { publicKeyPath = 'public.pem', privateKeyPath = 'private.pem', keySize = 2048 } = options;
+    const { publicKeyPath = 'public.pem', privateKeyPath = 'private.pem', keySize = 2048, overwrite } = options;
+    const absolutePublicKeyPath = pathModule.resolve(process.cwd(), publicKeyPath);
+    const absolutePrivateKeyPath = pathModule.resolve(process.cwd(), privateKeyPath);
+
+    if (!overwrite) {
+      await confirmOverwriteIfKeyFileExists(absolutePublicKeyPath);
+      await confirmOverwriteIfKeyFileExists(absolutePrivateKeyPath);
+    }
 
     try {
       consola.start(`Generating ${keySize}-bit RSA key pair...`);
@@ -55,10 +63,6 @@ export default defineCommand({
           format: 'pem',
         },
       });
-
-      // Resolve absolute paths
-      const absolutePublicKeyPath = pathModule.resolve(process.cwd(), publicKeyPath);
-      const absolutePrivateKeyPath = pathModule.resolve(process.cwd(), privateKeyPath);
 
       // Ensure parent directories exist
       await fs.mkdir(pathModule.dirname(absolutePublicKeyPath), { recursive: true });
@@ -90,6 +94,27 @@ export default defineCommand({
     }
   },
 });
+
+const confirmOverwriteIfKeyFileExists = async (path: string): Promise<void> => {
+  const keyFileExists = await pathExists(path);
+  if (!keyFileExists) {
+    return;
+  }
+  if (!isInteractive()) {
+    consola.error(
+      `Key file already exists: ${path}. Use --overwrite flag to skip confirmation or run in interactive mode.`,
+    );
+    process.exit(1);
+  }
+  const shouldOverwrite = await prompt(`Key file already exists: ${path}. Overwrite?`, {
+    type: 'confirm',
+    initial: false,
+  });
+  if (!shouldOverwrite) {
+    consola.info('Operation cancelled.');
+    process.exit(0);
+  }
+};
 
 const resolveAppType = async (appType?: SigningKeyAppType): Promise<SigningKeyAppType | undefined> => {
   if (appType) {
