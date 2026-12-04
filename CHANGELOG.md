@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [4.30.1](https://github.com/capawesome-team/cli/compare/v4.30.0...v4.30.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* open Device Hub instead of Simulator on Xcode 27 ([#287](https://github.com/capawesome-team/cli/issues/287)) ([50fcfcc](https://github.com/capawesome-team/cli/commit/50fcfcc41231f7dee202daf14b49b3dd509fb400))
+
 ## [4.30.0](https://github.com/capawesome-team/cli/compare/v4.29.1...v4.30.0) (2026-11-23)
 
 
