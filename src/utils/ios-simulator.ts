@@ -37,7 +37,7 @@ export const findAllIosSimulators = (): IosSimulator[] => {
  */
 export const bootIosSimulator = (simulator: IosSimulator): void => {
   runSimctl(['bootstatus', simulator.id, '-b']);
-  run('open', ['-a', 'Simulator'], 'open');
+  bringIosSimulatorToFront();
 };
 
 /**
@@ -52,6 +52,17 @@ export const installIosApp = (id: string, appPath: string): void => {
  */
 export const launchIosApp = (id: string, packageName: string): void => {
   runSimctl(['launch', id, packageName]);
+};
+
+/**
+ * Bring the app that shows simulators to the front: Device Hub since Xcode 27, Simulator before.
+ */
+const bringIosSimulatorToFront = (): void => {
+  try {
+    run('open', ['-b', 'com.apple.dt.Devices'], 'open');
+  } catch {
+    run('open', ['-a', 'Simulator'], 'open');
+  }
 };
 
 /**
