@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [4.30.2](https://github.com/capawesome-team/cli/compare/v4.30.1...v4.30.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* keep existing key files in `apps:liveupdates:generatesigningkey` unless `--overwrite` is set ([#289](https://github.com/capawesome-team/cli/issues/289)) ([a53b11e](https://github.com/capawesome-team/cli/commit/a53b11e0496f77606acded954530670e20deb3cf))
+
 ## [4.30.1](https://github.com/capawesome-team/cli/compare/v4.30.0...v4.30.1) (2026-12-04)
 
 
