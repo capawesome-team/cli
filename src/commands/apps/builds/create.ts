@@ -3,8 +3,10 @@ import appBuildsService from '@/services/app-builds.js';
 import appCertificatesService from '@/services/app-certificates.js';
 import appConfigurationsService from '@/services/app-configurations.js';
 import appEnvironmentsService from '@/services/app-environments.js';
+import appPreviewsService from '@/services/app-previews.js';
 import appsService from '@/services/apps.js';
 import configService from '@/services/config.js';
+import { AppPreviewDto } from '@/types/app-preview.js';
 import {
   APP_BUILD_ARTIFACT_FORM_FACTORS,
   APP_BUILD_ARTIFACT_TYPES_BY_PLATFORM,
@@ -12,10 +14,12 @@ import {
 } from '@/utils/app-build-artifacts.js';
 import { getAppBuildShareUrls } from '@/utils/app-build-shares.js';
 import { parseKeyValuePairs } from '@/utils/app-environments.js';
+import { getAppPreviewUrls } from '@/utils/app-previews.js';
 import { withAuth } from '@/utils/auth.js';
 import { createBufferFromPath } from '@/utils/buffer.js';
 import { parseListOption, stringOption } from '@/utils/cli-options.js';
 import { isInteractive } from '@/utils/environment.js';
+import { resolveExpiresAt } from '@/utils/expiration.js';
 import { offerJobFailureSummary } from '@/utils/job-failure-summary.js';
 import { isDirectory, isReadable } from '@/utils/file.js';
 import { waitForJobCompletion } from '@/utils/job.js';
@@ -92,6 +96,18 @@ export default defineCommand({
         })
         .optional()
         .describe('The platform for the build. Supported values are `ios`, `android`, and `web`.'),
+      preview: z
+        .boolean()
+        .optional()
+        .describe('Create a public preview link for the build after it succeeds. Web builds only.'),
+      previewExpiresInDays: z.coerce
+        .number()
+        .int()
+        .min(1, {
+          message: 'Expires in days must be a positive integer.',
+        })
+        .optional()
+        .describe('Number of days until the preview expires. Requires --preview.'),
       releaseNotes: z
         .string()
         .optional()
@@ -194,6 +210,18 @@ export default defineCommand({
     // Validate that share sub-flags cannot be used without share
     if (!options.share && (options.shareDescription !== undefined || options.shareExpiresInDays !== undefined)) {
       consola.error('The --share-description and --share-expires-in-days flags require --share.');
+      process.exit(1);
+    }
+
+    // Validate that detached flag cannot be used with preview
+    if (options.detached && options.preview) {
+      consola.error('The --detached flag cannot be used with --preview. A preview requires waiting for completion.');
+      process.exit(1);
+    }
+
+    // Validate that preview expiration cannot be used without preview
+    if (!options.preview && options.previewExpiresInDays !== undefined) {
+      consola.error('The --preview-expires-in-days flag requires --preview.');
       process.exit(1);
     }
 
@@ -334,6 +362,12 @@ export default defineCommand({
     // Validate that channel is only used with web platform
     if (channels?.length && platform !== 'web') {
       consola.error('The --channel flag can only be used with the web platform.');
+      process.exit(1);
+    }
+
+    // Validate that preview is only used with web platform
+    if (options.preview && platform !== 'web') {
+      consola.error('The --preview flag can only be used with web builds.');
       process.exit(1);
     }
 
@@ -535,9 +569,7 @@ export default defineCommand({
       let appBuildShare: { id: string; qrCodeUrl: string; webUrl: string; expiresAt: string | null } | undefined;
       if (options.share) {
         const expiresAt =
-          options.shareExpiresInDays !== undefined
-            ? new Date(Date.now() + options.shareExpiresInDays * 24 * 60 * 60 * 1000).toISOString()
-            : undefined;
+          options.shareExpiresInDays !== undefined ? resolveExpiresAt(options.shareExpiresInDays) : undefined;
         const createdShare = await appBuildsService.createShare({
           appId,
           appBuildId: response.id,
@@ -554,6 +586,24 @@ export default defineCommand({
         if (!json) {
           consola.success('Build shared successfully.');
           consola.info(`Share URL: ${shareUrls.webUrl}`);
+        }
+      }
+
+      // Create a preview if requested
+      let appPreview: (AppPreviewDto & { qrCodeUrl: string; url: string }) | undefined;
+      if (options.preview) {
+        const expiresAt =
+          options.previewExpiresInDays !== undefined ? resolveExpiresAt(options.previewExpiresInDays) : undefined;
+        const createdAppPreview = await appPreviewsService.create({ appId, appBuildId: response.id, expiresAt });
+        const { qrCodeUrl, url } = await getAppPreviewUrls(createdAppPreview.id);
+        appPreview = { ...createdAppPreview, qrCodeUrl, url };
+        if (!json) {
+          consola.success('Preview created successfully.');
+          consola.info(`Preview URL: ${url}`);
+          consola.info(`Preview QR Code URL: ${qrCodeUrl}`);
+          if (createdAppPreview.expiresAt) {
+            consola.info(`Preview Expires At: ${createdAppPreview.expiresAt}`);
+          }
         }
       }
 
@@ -582,6 +632,7 @@ export default defineCommand({
               id: response.id,
               numberAsString: response.numberAsString,
               ...(appBuildShare ? { appBuildShare } : {}),
+              ...(appPreview ? { appPreview } : {}),
             },
             null,
             2,
