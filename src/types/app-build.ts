@@ -2,6 +2,7 @@ import { JobDto } from './job.js';
 
 export interface AppBuildArtifactDto {
   id: string;
+  expiresAt: string;
   fileMimeType: string;
   fileName: string;
   fileSizeInBytes: number;
@@ -12,6 +13,7 @@ export interface AppBuildArtifactDto {
 
 export interface AppBuildDto {
   id: string;
+  appBuildArtifact?: AppBuildArtifactDto | null;
   appBuildArtifactId: string | null;
   appBuildArtifacts?: AppBuildArtifactDto[];
   appCertificateId?: string;
@@ -91,6 +93,7 @@ export interface UpdateAppBuildDto {
 
 export interface FindAllAppBuildsDto {
   appId: string;
+  jobStatus?: string;
   limit?: number;
   numberAsString?: string;
   offset?: number;

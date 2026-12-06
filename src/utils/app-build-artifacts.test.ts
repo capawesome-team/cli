@@ -4,6 +4,7 @@ import { findAppBuildArtifact, getAppBuildArtifactFileName } from './app-build-a
 
 const createArtifact = (artifact: Partial<AppBuildArtifactDto>): AppBuildArtifactDto => ({
   id: 'artifact-id',
+  expiresAt: '2024-01-01T00:00:00Z',
   fileMimeType: 'application/octet-stream',
   fileName: 'app.aab',
   fileSizeInBytes: 1,

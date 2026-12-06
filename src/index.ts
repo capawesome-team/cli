@@ -108,6 +108,10 @@ const config = defineConfig({
     'apps:liveupdates:generatemanifest': await import('@/commands/apps/liveupdates/generate-manifest.js').then(
       (mod) => mod.default,
     ),
+    'apps:previews:create': await import('@/commands/apps/previews/create.js').then((mod) => mod.default),
+    'apps:previews:end': await import('@/commands/apps/previews/end.js').then((mod) => mod.default),
+    'apps:previews:get': await import('@/commands/apps/previews/get.js').then((mod) => mod.default),
+    'apps:previews:list': await import('@/commands/apps/previews/list.js').then((mod) => mod.default),
     'manifests:generate': await import('@/commands/manifests/generate.js').then((mod) => mod.default),
     'organizations:create': await import('@/commands/organizations/create.js').then((mod) => mod.default),
     'organizations:get': await import('@/commands/organizations/get.js').then((mod) => mod.default),
