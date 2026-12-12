@@ -140,6 +140,6 @@ const warnAboutReplacedAppVersionLimits = ({
 }) => {
   const typeName = type === 'version_code' ? 'version code' : 'version name';
   consola.warn(
-    `The limits by ${typeName} for ${platform} were replaced. Learn more: https://capawesome.io/docs/cloud/live-updates/bundles/#move-from-version-codes-to-version-names`,
+    `The limits by ${typeName} for ${platform} were replaced. Learn more: https://capawesome.io/docs/cloud/live-updates/bundles/#migrate-from-version-codes`,
   );
 };
