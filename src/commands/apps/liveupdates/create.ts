@@ -3,8 +3,10 @@ import appBuildsService from '@/services/app-builds.js';
 import appCertificatesService from '@/services/app-certificates.js';
 import appDeploymentsService from '@/services/app-deployments.js';
 import appEnvironmentsService from '@/services/app-environments.js';
+import appsService from '@/services/apps.js';
 import configService from '@/services/config.js';
 import { parseKeyValuePairs } from '@/utils/app-environments.js';
+import { resolveAndroidAppVersionLimits, resolveIosAppVersionLimits } from '@/utils/app-version-limits.js';
 import { withAuth } from '@/utils/auth.js';
 import { parseListOption, stringOption } from '@/utils/cli-options.js';
 import { parseCustomProperties } from '@/utils/custom-properties.js';
@@ -27,10 +29,20 @@ export default defineCommand({
         .string()
         .optional()
         .describe(
-          'The exact Android version code (`versionCode`) of the native binary that already includes this live update. Devices on that version do not download it while they run their built-in bundle.',
+          'The exact Android version of the native binary that already includes this live update. A version name (`versionName`) such as `1.2.3`, or a version code (`versionCode`) if the app still uses version codes. Devices on that version do not download it while they run their built-in bundle.',
         ),
-      androidMax: z.string().optional().describe('The maximum Android versionCode for the live update.'),
-      androidMin: z.string().optional().describe('The minimum Android versionCode for the live update.'),
+      androidMax: z
+        .string()
+        .optional()
+        .describe(
+          'The maximum Android version for the live update. A version name (`versionName`) such as `1.2.3`, or a version code (`versionCode`) if the app still uses version codes.',
+        ),
+      androidMin: z
+        .string()
+        .optional()
+        .describe(
+          'The minimum Android version for the live update. A version name (`versionName`) such as `1.2.3`, or a version code (`versionCode`) if the app still uses version codes.',
+        ),
       appId: z
         .uuid({
           message: 'App ID must be a UUID.',
@@ -55,10 +67,20 @@ export default defineCommand({
         .string()
         .optional()
         .describe(
-          'The exact iOS bundle version (`CFBundleVersion`) of the native binary that already includes this live update. Devices on that version do not download it while they run their built-in bundle.',
+          'The exact iOS version of the native binary that already includes this live update. A version name (`CFBundleShortVersionString`) such as `1.2.3`, or a version code (`CFBundleVersion`) if the app still uses version codes. Devices on that version do not download it while they run their built-in bundle.',
         ),
-      iosMax: z.string().optional().describe('The maximum iOS CFBundleVersion for the live update.'),
-      iosMin: z.string().optional().describe('The minimum iOS CFBundleVersion for the live update.'),
+      iosMax: z
+        .string()
+        .optional()
+        .describe(
+          'The maximum iOS version for the live update. A version name (`CFBundleShortVersionString`) such as `1.2.3`, or a version code (`CFBundleVersion`) if the app still uses version codes.',
+        ),
+      iosMin: z
+        .string()
+        .optional()
+        .describe(
+          'The minimum iOS version for the live update. A version name (`CFBundleShortVersionString`) such as `1.2.3`, or a version code (`CFBundleVersion`) if the app still uses version codes.',
+        ),
       json: z.boolean().optional().describe('Output in JSON format.'),
       path: z.string().optional().describe('Path to local source files to upload.'),
       rolloutPercentage: z.coerce
@@ -293,16 +315,17 @@ export default defineCommand({
       options.iosEq;
     if (hasUpdateFields) {
       consola.start('Updating build...');
+      const app = await appsService.findOne({ appId });
       await appBuildsService.update({
         appId,
         appBuildId: response.id,
         customProperties,
-        minAndroidAppVersionCode: options.androidMin,
-        maxAndroidAppVersionCode: options.androidMax,
-        eqAndroidAppVersionCode: options.androidEq,
-        minIosAppVersionCode: options.iosMin,
-        maxIosAppVersionCode: options.iosMax,
-        eqIosAppVersionCode: options.iosEq,
+        ...resolveAndroidAppVersionLimits(app, {
+          eq: options.androidEq,
+          max: options.androidMax,
+          min: options.androidMin,
+        }),
+        ...resolveIosAppVersionLimits(app, { eq: options.iosEq, max: options.iosMax, min: options.iosMin }),
       });
       consola.success('Build updated successfully.');
     }

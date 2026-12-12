@@ -2,10 +2,13 @@ import { AppBuildStack } from './app-build.js';
 
 export interface AppDto {
   id: string;
+  liveUpdateNativeVersionType?: AppLiveUpdateNativeVersionType;
   name: string;
   organizationId: string;
   type: AppType;
 }
+
+export type AppLiveUpdateNativeVersionType = 'version_code' | 'version_name';
 
 export type AppType = 'android' | 'capacitor' | 'cordova' | 'ios';
 

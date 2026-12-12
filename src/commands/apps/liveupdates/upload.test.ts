@@ -310,9 +310,9 @@ describe('apps-liveupdates-upload', () => {
       .post(`/v1/apps/${appId}/bundles`, {
         appId,
         artifactType: 'zip',
-        eqElectronAppVersionCode: electronEq,
-        minElectronAppVersionCode: electronMin,
-        maxElectronAppVersionCode: electronMax,
+        eqElectronAppVersionName: electronEq,
+        minElectronAppVersionName: electronMin,
+        maxElectronAppVersionName: electronMax,
         rolloutPercentage: 1,
       })
       .matchHeader('Authorization', `Bearer ${testToken}`)
@@ -337,6 +337,66 @@ describe('apps-liveupdates-upload', () => {
     expect(mockConsola.info).toHaveBeenCalledWith(`Build Artifact ID: ${bundleId}`);
     expect(mockConsola.success).toHaveBeenCalledWith('Live Update successfully uploaded.');
   });
+
+  it.each([
+    {
+      liveUpdateNativeVersionType: 'version_name',
+      expectedLimits: { minAndroidAppVersionName: '1.0.0', maxIosAppVersionName: '2.0.0' },
+    },
+    {
+      liveUpdateNativeVersionType: 'version_code',
+      expectedLimits: { minAndroidAppVersionCode: '1.0.0', maxIosAppVersionCode: '2.0.0' },
+    },
+    {
+      liveUpdateNativeVersionType: undefined,
+      expectedLimits: { minAndroidAppVersionName: '1.0.0', maxIosAppVersionName: '2.0.0' },
+    },
+  ])(
+    'should send the version limits of the app type $liveUpdateNativeVersionType',
+    async ({ liveUpdateNativeVersionType, expectedLimits }) => {
+      const appId = 'app-123';
+      const bundleId = 'bundle-456';
+
+      const options = {
+        appId,
+        path: './dist',
+        artifactType: 'zip' as const,
+        androidMin: '1.0.0',
+        iosMax: '2.0.0',
+      };
+
+      mockIsReadable.mockResolvedValue(true);
+      mockIsDirectory.mockResolvedValue(true);
+      mockGetFilesInDirectoryAndSubdirectories.mockResolvedValue([
+        { href: 'index.html', mimeType: 'text/html', name: 'index.html', path: 'index.html' },
+      ]);
+
+      const mockZip = await import('@/utils/zip.js');
+      const mockHash = await import('@/utils/hash.js');
+
+      vi.mocked(mockZip.default.isZipped).mockReturnValue(false);
+      vi.mocked(mockZip.default.zipFolder).mockResolvedValue(Buffer.from('test'));
+      vi.mocked(mockHash.createHash).mockResolvedValue('test-hash');
+
+      nock(DEFAULT_API_BASE_URL)
+        .get(`/v1/apps/${appId}`)
+        .reply(200, { id: appId, name: 'Test App', liveUpdateNativeVersionType });
+      const bundleScope = nock(DEFAULT_API_BASE_URL)
+        .post(`/v1/apps/${appId}/bundles`, {
+          appId,
+          artifactType: 'zip',
+          ...expectedLimits,
+          rolloutPercentage: 1,
+        })
+        .reply(201, { id: bundleId });
+      nock(DEFAULT_API_BASE_URL).post(`/v1/apps/${appId}/bundles/${bundleId}/files`).reply(201, { id: 'file-123' });
+      nock(DEFAULT_API_BASE_URL).patch(`/v1/apps/${appId}/bundles/${bundleId}`).reply(200, { id: bundleId });
+
+      await uploadCommand.action(options, undefined);
+
+      expect(bundleScope.isDone()).toBe(true);
+    },
+  );
 
   it('should output JSON when json flag is set', async () => {
     const appId = 'app-123';
