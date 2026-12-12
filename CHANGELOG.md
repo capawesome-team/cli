@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [4.31.0](https://github.com/capawesome-team/cli/compare/v4.30.2...v4.31.0) (2026-12-12)
+
+
+### Features
+
+* send version names for the native version range of a bundle ([#292](https://github.com/capawesome-team/cli/issues/292)) ([5672307](https://github.com/capawesome-team/cli/commit/5672307395bf3187c0bc6bb95c2d3ea0cb07ca47))
+
 ## [4.30.2](https://github.com/capawesome-team/cli/compare/v4.30.1...v4.30.2) (2026-12-04)
 
 
