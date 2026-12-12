@@ -1,6 +1,6 @@
-import { DEFAULT_API_BASE_URL, DEFAULT_CONSOLE_BASE_URL } from '@/config/consts.js';
+import { DEFAULT_API_BASE_URL, DEFAULT_CONSOLE_BASE_URL, DEFAULT_WEB_PREVIEW_URL_TEMPLATE } from '@/config/consts.js';
 
-export type ConfigKey = 'API_BASE_URL' | 'CONSOLE_BASE_URL' | 'ENVIRONMENT';
+export type ConfigKey = 'API_BASE_URL' | 'CONSOLE_BASE_URL' | 'ENVIRONMENT' | 'WEB_PREVIEW_URL_TEMPLATE';
 
 export interface ConfigService {
   getValueForKey(key: ConfigKey): Promise<string>;
@@ -10,6 +10,10 @@ const SETTINGS: Record<ConfigKey, { defaultValue: string; environmentVariable: s
   API_BASE_URL: { defaultValue: DEFAULT_API_BASE_URL, environmentVariable: 'CAPAWESOME_API_BASE_URL' },
   CONSOLE_BASE_URL: { defaultValue: DEFAULT_CONSOLE_BASE_URL, environmentVariable: 'CAPAWESOME_CONSOLE_BASE_URL' },
   ENVIRONMENT: { defaultValue: 'production', environmentVariable: 'CAPAWESOME_ENVIRONMENT' },
+  WEB_PREVIEW_URL_TEMPLATE: {
+    defaultValue: DEFAULT_WEB_PREVIEW_URL_TEMPLATE,
+    environmentVariable: 'CAPAWESOME_WEB_PREVIEW_URL_TEMPLATE',
+  },
 };
 
 /**

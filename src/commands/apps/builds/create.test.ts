@@ -30,6 +30,7 @@ describe('apps-builds-create', () => {
   const buildId = '00000000-0000-0000-0000-000000000002';
   const validAppId = '11111111-1111-4111-8111-111111111111';
   const shareId = 'share-abc';
+  const previewId = '00000000-0000-0000-0000-000000000003';
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -101,6 +102,80 @@ describe('apps-builds-create', () => {
         2,
       ),
     );
+  });
+
+  it('should create a preview and add it to the JSON output', async () => {
+    const options = { appId, platform: 'web' as const, gitRef: 'main', preview: true, json: true };
+    const createdAppPreview = {
+      id: previewId,
+      appId,
+      appBuildId: buildId,
+      expiresAt: null,
+      createdAt: '2024-01-01T00:00:00Z',
+      createdBy: 'user-1',
+      updatedAt: '2024-01-01T00:00:00Z',
+      updatedBy: 'user-1',
+    };
+
+    nock(DEFAULT_API_BASE_URL)
+      .post(`/v1/apps/${appId}/builds`)
+      .reply(201, { id: buildId, jobId: 'job-1', numberAsString: '42' });
+    nock(DEFAULT_API_BASE_URL)
+      .get(`/v1/apps/${appId}/builds/${buildId}`)
+      .query({ relations: 'appBuildArtifacts' })
+      .reply(200, { id: buildId, appBuildArtifacts: [] });
+    const previewScope = nock(DEFAULT_API_BASE_URL)
+      .post(`/v1/apps/${appId}/previews`, { appBuildId: buildId })
+      .matchHeader('Authorization', `Bearer ${testToken}`)
+      .reply(201, createdAppPreview);
+
+    await createCommand.action(options, undefined);
+
+    expect(previewScope.isDone()).toBe(true);
+    const url = `https://${previewId}.capawesome.app`;
+    const qrCodeUrl = `${DEFAULT_API_BASE_URL}/v1/qrcodes?content=${encodeURIComponent(url)}&format=png`;
+    expect(console.log).toHaveBeenCalledWith(
+      JSON.stringify(
+        {
+          id: buildId,
+          numberAsString: '42',
+          appPreview: { ...createdAppPreview, qrCodeUrl, url },
+        },
+        null,
+        2,
+      ),
+    );
+  });
+
+  it('should reject --preview for a platform other than web', async () => {
+    const options = { appId, platform: 'android' as const, gitRef: 'main', preview: true };
+
+    const buildScope = nock(DEFAULT_API_BASE_URL)
+      .post(`/v1/apps/${appId}/builds`)
+      .reply(201, { id: buildId, jobId: 'job-1', numberAsString: '42' });
+
+    await expect(createCommand.action(options, undefined)).rejects.toThrow('Process exited with code 1');
+
+    expect(mockConsola.error).toHaveBeenCalledWith('The --preview flag can only be used with web builds.');
+    expect(buildScope.isDone()).toBe(false);
+  });
+
+  it('should reject --preview combined with --detached', async () => {
+    const options = { appId, platform: 'web' as const, gitRef: 'main', preview: true, detached: true };
+
+    await expect(createCommand.action(options, undefined)).rejects.toThrow('Process exited with code 1');
+
+    expect(mockConsola.error).toHaveBeenCalledWith(
+      'The --detached flag cannot be used with --preview. A preview requires waiting for completion.',
+    );
+  });
+
+  it('should reject --preview-expires-in-days without --preview', async () => {
+    const options = { appId, platform: 'web' as const, gitRef: 'main', previewExpiresInDays: 7 };
+
+    await expect(createCommand.action(options, undefined)).rejects.toThrow('Process exited with code 1');
+
+    expect(mockConsola.error).toHaveBeenCalledWith('The --preview-expires-in-days flag requires --preview.');
   });
 
   it('should download the app artifact of an iOS simulator build with --app', async () => {
