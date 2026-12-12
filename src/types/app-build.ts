@@ -19,9 +19,21 @@ export interface AppBuildDto {
   appEnvironmentId?: string;
   appBuildSourceId?: string;
   appId: string;
+  eqAndroidAppVersionCode: string | null;
+  eqAndroidAppVersionName: string | null;
+  eqIosAppVersionCode: string | null;
+  eqIosAppVersionName: string | null;
   gitRef?: string;
   job?: JobDto;
   jobId: string;
+  maxAndroidAppVersionCode: string | null;
+  maxAndroidAppVersionName: string | null;
+  maxIosAppVersionCode: string | null;
+  maxIosAppVersionName: string | null;
+  minAndroidAppVersionCode: string | null;
+  minAndroidAppVersionName: string | null;
+  minIosAppVersionCode: string | null;
+  minIosAppVersionName: string | null;
   numberAsString: string;
   packageName: string | null;
   platform: 'ios' | 'android' | 'web';
@@ -82,11 +94,17 @@ export interface UpdateAppBuildDto {
   appBuildId: string;
   customProperties?: Record<string, string>;
   eqAndroidAppVersionCode?: string;
+  eqAndroidAppVersionName?: string;
   maxAndroidAppVersionCode?: string;
+  maxAndroidAppVersionName?: string;
   minAndroidAppVersionCode?: string;
+  minAndroidAppVersionName?: string;
   eqIosAppVersionCode?: string;
+  eqIosAppVersionName?: string;
   maxIosAppVersionCode?: string;
+  maxIosAppVersionName?: string;
   minIosAppVersionCode?: string;
+  minIosAppVersionName?: string;
 }
 
 export interface FindAllAppBuildsDto {
