@@ -38,6 +38,7 @@ export interface FindAllAppChannelsDto {
 export interface UpdateAppChannelDto {
   appId: string;
   appChannelId: string;
+  expiresAt?: string;
   name?: string;
   protected?: boolean;
 }
