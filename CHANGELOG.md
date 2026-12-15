@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [4.32.0](https://github.com/capawesome-team/cli/compare/v4.31.0...v4.32.0) (2026-12-15)
+
+
+### Features
+
+* **apps:channels:** set an expiration date with --expires-in-days ([#294](https://github.com/capawesome-team/cli/issues/294)) ([998b81e](https://github.com/capawesome-team/cli/commit/998b81ed5372f2cd01c645c70b7ad22698c63008))
+
 ## [4.31.0](https://github.com/capawesome-team/cli/compare/v4.30.2...v4.31.0) (2026-12-12)
 
 
