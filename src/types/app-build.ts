@@ -45,9 +45,13 @@ export type AppBuildStack = 'macos-sequoia' | 'macos-tahoe' | 'macos-golden-gate
 export interface CreateAppBuildDto {
   adHocEnvironmentVariables?: Record<string, string>;
   appBuildSourceId?: string;
+  appCertificateId?: string | null;
   appCertificateName?: string;
+  appChannelIds?: string[];
   appChannelNames?: string[];
+  appConfigurationId?: string | null;
   appConfigurationName?: string;
+  appEnvironmentId?: string | null;
   appEnvironmentName?: string;
   appId: string;
   stack?: AppBuildStack;
