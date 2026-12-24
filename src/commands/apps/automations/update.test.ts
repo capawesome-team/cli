@@ -144,14 +144,14 @@ describe('apps-automations-update', () => {
     expect(mockConsola.success).toHaveBeenCalledWith('Automation updated successfully.');
   });
 
-  it('should clear the build stack when an empty string is passed', async () => {
+  it('should clear the build stack and the build type when an empty string is passed', async () => {
     const appId = 'app-123';
     const automationId = 'automation-456';
 
-    const options = { appId, automationId, stack: '' as const };
+    const options = { appId, automationId, stack: '' as const, type: '' as const };
 
     const scope = nock(DEFAULT_API_BASE_URL)
-      .patch(`/v1/apps/${appId}/automations/${automationId}`, { buildStack: null })
+      .patch(`/v1/apps/${appId}/automations/${automationId}`, { buildStack: null, buildType: null })
       .matchHeader('Authorization', 'Bearer test-token')
       .reply(204);
 
