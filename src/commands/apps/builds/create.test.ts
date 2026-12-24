@@ -318,6 +318,92 @@ describe('apps-builds-create', () => {
     expect(deploymentScope.isDone()).toBe(true);
   });
 
+  describe('with --preset', () => {
+    const appBuildPreset = {
+      id: 'build-preset-1',
+      appId,
+      name: 'Production',
+      platform: 'ios',
+      gitRef: 'main',
+      buildType: 'app-store',
+      buildStack: 'macos-tahoe',
+      appCertificateId: 'certificate-1',
+      appChannelIds: [],
+      appConfigurationId: 'configuration-1',
+      appDestination: null,
+      appDestinationId: null,
+      appEnvironmentId: 'environment-1',
+    };
+
+    it('should send the name of a flag instead of the id of the build preset', async () => {
+      const options = {
+        appId,
+        platform: 'ios' as const,
+        preset: 'Production',
+        gitRef: 'develop',
+        environment: 'staging',
+        detached: true,
+      };
+
+      const presetScope = nock(DEFAULT_API_BASE_URL)
+        .get(`/v1/apps/${appId}/build-presets`)
+        .query({ name: 'Production', platform: 'ios', relations: 'appDestination' })
+        .reply(200, [appBuildPreset]);
+      const buildScope = nock(DEFAULT_API_BASE_URL)
+        .post(
+          `/v1/apps/${appId}/builds`,
+          (body) => body.gitRef === 'develop' && body.appEnvironmentName === 'staging' && !('appEnvironmentId' in body),
+        )
+        .reply(201, { id: buildId, jobId: 'job-1', numberAsString: '42' });
+
+      await createCommand.action(options, undefined);
+
+      expect(presetScope.isDone()).toBe(true);
+      expect(buildScope.isDone()).toBe(true);
+    });
+
+    it('should send the values and the ids of the build preset', async () => {
+      const options = { appId, platform: 'ios' as const, preset: 'Production', detached: true };
+
+      const presetScope = nock(DEFAULT_API_BASE_URL)
+        .get(`/v1/apps/${appId}/build-presets`)
+        .query({ name: 'Production', platform: 'ios', relations: 'appDestination' })
+        .reply(200, [appBuildPreset]);
+      const buildScope = nock(DEFAULT_API_BASE_URL)
+        .post(`/v1/apps/${appId}/builds`, {
+          appCertificateId: 'certificate-1',
+          appChannelIds: [],
+          appConfigurationId: 'configuration-1',
+          appEnvironmentId: 'environment-1',
+          gitRef: 'main',
+          platform: 'ios',
+          stack: 'macos-tahoe',
+          type: 'app-store',
+        })
+        .reply(201, { id: buildId, jobId: 'job-1', numberAsString: '42' });
+
+      await createCommand.action(options, undefined);
+
+      expect(presetScope.isDone()).toBe(true);
+      expect(buildScope.isDone()).toBe(true);
+    });
+
+    it('should create no build when the destination of the build preset was deleted', async () => {
+      const options = { appId, platform: 'ios' as const, preset: 'Production' };
+
+      nock(DEFAULT_API_BASE_URL)
+        .get(`/v1/apps/${appId}/build-presets`)
+        .query({ name: 'Production', platform: 'ios', relations: 'appDestination' })
+        .reply(200, [{ ...appBuildPreset, appDestinationId: 'destination-1' }]);
+      const buildScope = nock(DEFAULT_API_BASE_URL).post(`/v1/apps/${appId}/builds`).reply(201, {});
+
+      await expect(createCommand.action(options, undefined)).rejects.toThrow('Process exited with code 1');
+
+      expect(mockConsola.error).toHaveBeenCalledWith('Destination not found.');
+      expect(buildScope.isDone()).toBe(false);
+    });
+  });
+
   it('should parse a single channel into an array', () => {
     const schema = createCommand.options?.schema;
 

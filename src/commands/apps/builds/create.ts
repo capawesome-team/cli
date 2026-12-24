@@ -1,3 +1,4 @@
+import appBuildPresetsService from '@/services/app-build-presets.js';
 import appBuildSourcesService from '@/services/app-build-sources.js';
 import appBuildsService from '@/services/app-builds.js';
 import appCertificatesService from '@/services/app-certificates.js';
@@ -5,6 +6,7 @@ import appConfigurationsService from '@/services/app-configurations.js';
 import appEnvironmentsService from '@/services/app-environments.js';
 import appsService from '@/services/apps.js';
 import configService from '@/services/config.js';
+import { AppBuildPresetDto } from '@/types/app-build-preset.js';
 import {
   APP_BUILD_ARTIFACT_FORM_FACTORS,
   APP_BUILD_ARTIFACT_TYPES_BY_PLATFORM,
@@ -92,6 +94,7 @@ export default defineCommand({
         })
         .optional()
         .describe('The platform for the build. Supported values are `ios`, `android`, and `web`.'),
+      preset: stringOption.describe('The name of the build preset to take the build settings from.'),
       releaseNotes: z
         .string()
         .optional()
@@ -159,6 +162,7 @@ export default defineCommand({
       environment,
       certificate,
       configuration,
+      destination,
       json,
       stack,
       path: sourcePath,
@@ -205,11 +209,9 @@ export default defineCommand({
 
     // Validate the release notes before the build starts since they are only used for the deployment afterwards
     const releaseNotes = await parseReleaseNotes(options);
-    if (releaseNotes && !options.destination) {
-      consola.error(
-        'The --release-notes, --release-notes-file, and --release-notes-locale flags require --destination.',
-      );
-      process.exit(1);
+    // A preset may add the destination, so with a preset this check runs once the preset is read
+    if (!options.preset) {
+      assertReleaseNotesWithDestination({ destination: options.destination, releaseNotes });
     }
 
     // Validate that path, url, and gitRef cannot be used together
@@ -293,6 +295,40 @@ export default defineCommand({
       }
     }
 
+    // Take every setting the user did not pass from the build preset
+    let appBuildPreset: AppBuildPresetDto | undefined;
+    if (options.preset) {
+      const appBuildPresets = await appBuildPresetsService.findAll({
+        appId,
+        name: options.preset,
+        platform,
+        relations: 'appDestination',
+      });
+      appBuildPreset = appBuildPresets[0];
+      if (!appBuildPreset) {
+        consola.error('Build preset not found.');
+        process.exit(1);
+      }
+      if (!sourcePath && !url && !gitRef) {
+        gitRef = appBuildPreset.gitRef ?? undefined;
+      }
+      type ??= appBuildPreset.buildType ?? undefined;
+      stack ??= appBuildPreset.buildStack ?? undefined;
+      if (!destination && appBuildPreset.appDestinationId) {
+        if (!appBuildPreset.appDestination) {
+          consola.error('Destination not found.');
+          process.exit(1);
+        }
+        destination = appBuildPreset.appDestination.name;
+      }
+      // The deployment to the destination waits for the build
+      if (options.detached && destination) {
+        consola.error('The --detached flag cannot be used with a build preset that has a destination.');
+        process.exit(1);
+      }
+      assertReleaseNotesWithDestination({ destination, releaseNotes });
+    }
+
     // Prompt for git ref if not provided and no path or url specified
     if (!sourcePath && !url && !gitRef) {
       if (!isInteractive()) {
@@ -351,7 +387,7 @@ export default defineCommand({
     }
 
     // Prompt for environment if not provided
-    if (!environment && !options.yes && isInteractive()) {
+    if (!environment && !options.preset && !options.yes && isInteractive()) {
       // @ts-ignore wait till https://github.com/unjs/consola/pull/280 is merged
       const selectEnvironment = await prompt('Do you want to select an environment?', {
         type: 'confirm',
@@ -372,7 +408,7 @@ export default defineCommand({
     }
 
     // Prompt for certificate if not provided
-    if (!certificate && !options.yes && isInteractive()) {
+    if (!certificate && !options.preset && !options.yes && isInteractive()) {
       // @ts-ignore wait till https://github.com/unjs/consola/pull/280 is merged
       const selectCertificate = await prompt('Do you want to select a certificate?', {
         type: 'confirm',
@@ -393,7 +429,7 @@ export default defineCommand({
     }
 
     // Prompt for configuration if not provided
-    if (!configuration && supportsConfiguration && !options.yes && isInteractive()) {
+    if (!configuration && supportsConfiguration && !options.preset && !options.yes && isInteractive()) {
       // @ts-ignore wait till https://github.com/unjs/consola/pull/280 is merged
       const selectConfiguration = await prompt('Do you want to select a native configuration?', {
         type: 'confirm',
@@ -472,9 +508,14 @@ export default defineCommand({
     const response = await appBuildsService.create({
       adHocEnvironmentVariables,
       appBuildSourceId,
+      // NEVER send both the name and the id of a setting, since the API lets the id win over the name
+      appCertificateId: certificate ? undefined : appBuildPreset?.appCertificateId,
       appCertificateName: certificate,
+      appChannelIds: channels?.length ? undefined : appBuildPreset?.appChannelIds,
       appChannelNames: channels,
+      appConfigurationId: configuration ? undefined : appBuildPreset?.appConfigurationId,
       appConfigurationName: configuration,
+      appEnvironmentId: environment ? undefined : appBuildPreset?.appEnvironmentId,
       appEnvironmentName: environment,
       appId,
       stack,
@@ -558,14 +599,14 @@ export default defineCommand({
       }
 
       // Create deployment if destination is set
-      if (options.destination) {
+      if (destination) {
         await (
           await import('@/commands/apps/deployments/create.js').then((mod) => mod.default)
         ).action(
           {
             appId,
             buildId: response.id,
-            destination: options.destination,
+            destination,
             releaseNotes: options.releaseNotes,
             releaseNotesFile: options.releaseNotesFile,
             releaseNotesLocale: options.releaseNotesLocale,
@@ -609,3 +650,16 @@ export default defineCommand({
     }
   }),
 });
+
+function assertReleaseNotesWithDestination({
+  destination,
+  releaseNotes,
+}: {
+  destination?: string;
+  releaseNotes?: Record<string, string>;
+}) {
+  if (releaseNotes && !destination) {
+    consola.error('The --release-notes, --release-notes-file, and --release-notes-locale flags require --destination.');
+    process.exit(1);
+  }
+}
