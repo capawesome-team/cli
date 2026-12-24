@@ -65,12 +65,18 @@ export default defineCommand({
         .optional()
         .describe('What triggers the automation. Supported values are `branch` and `tag`.'),
       type: z
-        .enum(['app-store', 'ad-hoc', 'debug', 'development', 'enterprise', 'release', 'simulator'], {
-          message:
-            'Build type must be one of `app-store`, `ad-hoc`, `debug`, `development`, `enterprise`, `release`, or `simulator`.',
-        })
+        .union(
+          [
+            z.enum(['app-store', 'ad-hoc', 'debug', 'development', 'enterprise', 'release', 'simulator']),
+            z.literal(''),
+          ],
+          {
+            message:
+              'Build type must be one of `app-store`, `ad-hoc`, `debug`, `development`, `enterprise`, `release`, or `simulator`.',
+          },
+        )
         .optional()
-        .describe('The type of build to create.'),
+        .describe('The type of build to create. Pass an empty string to clear it.'),
     }),
   ),
   action: withAuth(async (options, args) => {
@@ -111,7 +117,7 @@ export default defineCommand({
       appId,
       automationId,
       buildStack: clearableValue(options.stack),
-      buildType: options.type,
+      buildType: clearableValue(options.type),
       commitMessagePattern: options.commitMessagePattern,
       name: options.name,
       platform: options.platform,
