@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [4.33.0](https://github.com/capawesome-team/cli/compare/v4.32.0...v4.33.0) (2026-12-24)
+
+
+### Features
+
+* add build presets ([#302](https://github.com/capawesome-team/cli/issues/302)) ([c719ebc](https://github.com/capawesome-team/cli/commit/c719ebcfc07946899cd89866610b1e9d9cc7a78a))
+* **apps:automations:update:** clear the build type with an empty string ([#304](https://github.com/capawesome-team/cli/issues/304)) ([8d9d7a4](https://github.com/capawesome-team/cli/commit/8d9d7a4b405439808d2be2d9c30c643586173a9e))
+
+## [4.32.0](https://github.com/capawesome-team/cli/compare/v4.31.0...v4.32.0) (2026-12-15)
+
+
+### Features
+
+* **apps:channels:** set an expiration date with --expires-in-days ([#294](https://github.com/capawesome-team/cli/issues/294)) ([998b81e](https://github.com/capawesome-team/cli/commit/998b81ed5372f2cd01c645c70b7ad22698c63008))
+
+## [4.31.0](https://github.com/capawesome-team/cli/compare/v4.30.2...v4.31.0) (2026-12-12)
+
+
+### Features
+
+* send version names for the native version range of a bundle ([#292](https://github.com/capawesome-team/cli/issues/292)) ([5672307](https://github.com/capawesome-team/cli/commit/5672307395bf3187c0bc6bb95c2d3ea0cb07ca47))
+
 ## [4.30.2](https://github.com/capawesome-team/cli/compare/v4.30.1...v4.30.2) (2026-12-04)
 
 

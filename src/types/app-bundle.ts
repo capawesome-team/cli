@@ -10,8 +10,10 @@ export interface CreateAppBundleDto {
   channelName?: string;
   checksum?: string;
   eqAndroidAppVersionCode?: string;
-  eqElectronAppVersionCode?: string;
+  eqAndroidAppVersionName?: string;
+  eqElectronAppVersionName?: string;
   eqIosAppVersionCode?: string;
+  eqIosAppVersionName?: string;
   gitCommitMessage?: string;
   gitCommitRef?: string;
   gitCommitSha?: string;
@@ -20,11 +22,15 @@ export interface CreateAppBundleDto {
   expiresAt?: string;
   url?: string;
   maxAndroidAppVersionCode?: string;
-  maxElectronAppVersionCode?: string;
+  maxAndroidAppVersionName?: string;
+  maxElectronAppVersionName?: string;
   maxIosAppVersionCode?: string;
+  maxIosAppVersionName?: string;
   minAndroidAppVersionCode?: string;
-  minElectronAppVersionCode?: string;
+  minAndroidAppVersionName?: string;
+  minElectronAppVersionName?: string;
   minIosAppVersionCode?: string;
+  minIosAppVersionName?: string;
   rolloutPercentage?: number;
   signature?: string;
 }

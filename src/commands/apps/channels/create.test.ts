@@ -166,7 +166,7 @@ describe('apps-channels-create', () => {
     expect(scope.isDone()).toBe(true);
   });
 
-  it('should show warning when expiresInDays option is used', async () => {
+  it('should compute expiresAt from expiresInDays', async () => {
     const appId = 'app-123';
     const channelName = 'production';
     const expiresInDays = 30;
@@ -175,21 +175,35 @@ describe('apps-channels-create', () => {
 
     const options = { appId, name: channelName, expiresInDays };
 
+    let capturedBody: { expiresAt?: string } = {};
     const scope = nock(DEFAULT_API_BASE_URL)
-      .post(`/v1/apps/${appId}/channels`, {
-        appId,
-        name: channelName,
-        protected: undefined,
+      .post(`/v1/apps/${appId}/channels`, (body) => {
+        capturedBody = body;
+        return true;
       })
       .matchHeader('Authorization', `Bearer ${testToken}`)
       .reply(201, { id: channelId, name: channelName });
 
+    const before = Date.now();
     await createChannelCommand.action(options, undefined);
+    const after = Date.now();
 
     expect(scope.isDone()).toBe(true);
-    expect(mockConsola.warn).toHaveBeenCalledWith(
-      'The `--expires-in-days` option is deprecated and will be removed in a future version. Channel expiration is now managed by the data retention policy of your organization billing plan.',
-    );
-    expect(mockConsola.success).toHaveBeenCalledWith('Channel created successfully.');
+    expect(capturedBody.expiresAt).toBeDefined();
+    const expiresAtMs = new Date(capturedBody.expiresAt as string).getTime();
+    const millisPerDay = 24 * 60 * 60 * 1000;
+    expect(expiresAtMs).toBeGreaterThanOrEqual(before + expiresInDays * millisPerDay);
+    expect(expiresAtMs).toBeLessThanOrEqual(after + expiresInDays * millisPerDay);
+    expect(mockConsola.warn).not.toHaveBeenCalled();
+  });
+
+  it('should reject a non-positive expiresInDays value', () => {
+    const schema = createChannelCommand.options?.schema;
+
+    for (const expiresInDays of [0, -1]) {
+      const result = schema?.safeParse({ appId: 'app-123', name: 'production', expiresInDays });
+      expect(result?.success).toBe(false);
+      expect(result?.error?.issues[0]?.message).toBe('Expiration days must be a positive integer.');
+    }
   });
 });

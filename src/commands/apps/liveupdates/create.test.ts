@@ -179,6 +179,11 @@ describe('apps-liveupdates-create', () => {
       .matchHeader('Authorization', `Bearer ${testToken}`)
       .reply(201, { id: buildId, jobId: 'job-1', numberAsString: '1' });
 
+    const appScope = nock(DEFAULT_API_BASE_URL)
+      .get(`/v1/apps/${appId}`)
+      .matchHeader('Authorization', `Bearer ${testToken}`)
+      .reply(200, { id: appId, liveUpdateNativeVersionType: 'version_code' });
+
     const updateScope = nock(DEFAULT_API_BASE_URL)
       .patch(`/v1/apps/${appId}/builds/${buildId}`, {
         minAndroidAppVersionCode: '10',
@@ -196,6 +201,7 @@ describe('apps-liveupdates-create', () => {
     await createCommand.action(options, undefined);
 
     expect(buildScope.isDone()).toBe(true);
+    expect(appScope.isDone()).toBe(true);
     expect(updateScope.isDone()).toBe(true);
     expect(deploymentScope.isDone()).toBe(true);
     expect(mockConsola.success).toHaveBeenCalledWith('Build updated successfully.');

@@ -19,6 +19,9 @@ export default defineCommand({
         .int({
           message: 'Expiration days must be an integer.',
         })
+        .min(1, {
+          message: 'Expiration days must be a positive integer.',
+        })
         .optional()
         .describe('The number of days until the channel is automatically deleted.'),
       ignoreErrors: z.boolean().optional().describe('Whether to ignore errors or not.'),
@@ -30,11 +33,6 @@ export default defineCommand({
   action: withAuth(async (options, args) => {
     let { appId, expiresInDays, ignoreErrors, json, name, protected: _protected } = options;
 
-    if (expiresInDays) {
-      consola.warn(
-        'The `--expires-in-days` option is deprecated and will be removed in a future version. Channel expiration is now managed by the data retention policy of your organization billing plan.',
-      );
-    }
     // Validate the app ID
     if (!appId) {
       if (!isInteractive()) {
@@ -52,9 +50,14 @@ export default defineCommand({
       }
       name = await prompt('Enter the name of the channel:', { type: 'text' });
     }
+    const expiresAt =
+      expiresInDays !== undefined
+        ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000).toISOString()
+        : undefined;
     try {
       const response = await appChannelsService.create({
         appId,
+        expiresAt,
         protected: _protected,
         name,
       });

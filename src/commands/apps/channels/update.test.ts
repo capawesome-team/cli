@@ -79,6 +79,45 @@ describe('apps-channels-update', () => {
     expect(mockConsola.success).toHaveBeenCalledWith('Channel updated successfully.');
   });
 
+  it('should compute expiresAt from expiresInDays', async () => {
+    const appId = 'app-123';
+    const channelId = 'channel-456';
+    const expiresInDays = 90;
+    const testToken = 'test-token';
+
+    const options = { appId, channelId, expiresInDays };
+
+    let capturedBody: { expiresAt?: string } = {};
+    const scope = nock(DEFAULT_API_BASE_URL)
+      .patch(`/v1/apps/${appId}/channels/${channelId}`, (body) => {
+        capturedBody = body;
+        return true;
+      })
+      .matchHeader('Authorization', `Bearer ${testToken}`)
+      .reply(200, { id: channelId });
+
+    const before = Date.now();
+    await updateChannelCommand.action(options, undefined);
+    const after = Date.now();
+
+    expect(scope.isDone()).toBe(true);
+    expect(capturedBody.expiresAt).toBeDefined();
+    const expiresAtMs = new Date(capturedBody.expiresAt as string).getTime();
+    const millisPerDay = 24 * 60 * 60 * 1000;
+    expect(expiresAtMs).toBeGreaterThanOrEqual(before + expiresInDays * millisPerDay);
+    expect(expiresAtMs).toBeLessThanOrEqual(after + expiresInDays * millisPerDay);
+  });
+
+  it('should reject a non-positive expiresInDays value', () => {
+    const schema = updateChannelCommand.options?.schema;
+
+    for (const expiresInDays of [0, -1]) {
+      const result = schema?.safeParse({ appId: 'app-123', channelId: 'channel-456', expiresInDays });
+      expect(result?.success).toBe(false);
+      expect(result?.error?.issues[0]?.message).toBe('Expiration days must be a positive integer.');
+    }
+  });
+
   it('should prompt for app selection when appId not provided', async () => {
     const orgId = 'org-1';
     const appId = 'app-1';

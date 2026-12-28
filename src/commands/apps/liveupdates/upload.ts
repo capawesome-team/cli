@@ -4,6 +4,7 @@ import appBundlesService from '@/services/app-bundles.js';
 import appsService from '@/services/apps.js';
 import configService from '@/services/config.js';
 import { AppBundleFileDto } from '@/types/app-bundle-file.js';
+import { resolveAndroidAppVersionLimits, resolveIosAppVersionLimits } from '@/utils/app-version-limits.js';
 import { withAuth } from '@/utils/auth.js';
 import { stringOption } from '@/utils/cli-options.js';
 import { parseCustomProperties } from '@/utils/custom-properties.js';
@@ -41,16 +42,20 @@ export default defineCommand({
       androidMax: z.coerce
         .string()
         .optional()
-        .describe('The maximum Android version code (`versionCode`) that the bundle supports.'),
+        .describe(
+          'The maximum Android version that the bundle supports. A version name (`versionName`) such as `1.2.3`, or a version code (`versionCode`) if the app still uses version codes.',
+        ),
       androidMin: z.coerce
         .string()
         .optional()
-        .describe('The minimum Android version code (`versionCode`) that the bundle supports.'),
+        .describe(
+          'The minimum Android version that the bundle supports. A version name (`versionName`) such as `1.2.3`, or a version code (`versionCode`) if the app still uses version codes.',
+        ),
       androidEq: z.coerce
         .string()
         .optional()
         .describe(
-          'The exact Android version code (`versionCode`) of the native binary that already includes this bundle. Devices on that version do not download it while they run their built-in bundle.',
+          'The exact Android version of the native binary that already includes this bundle. A version name (`versionName`) such as `1.2.3`, or a version code (`versionCode`) if the app still uses version codes. Devices on that version do not download it while they run their built-in bundle.',
         ),
       appId: z
         .string({
@@ -122,16 +127,20 @@ export default defineCommand({
       iosMax: z
         .string()
         .optional()
-        .describe('The maximum iOS bundle version (`CFBundleVersion`) that the bundle supports.'),
+        .describe(
+          'The maximum iOS version that the bundle supports. A version name (`CFBundleShortVersionString`) such as `1.2.3`, or a version code (`CFBundleVersion`) if the app still uses version codes.',
+        ),
       iosMin: z
         .string()
         .optional()
-        .describe('The minimum iOS bundle version (`CFBundleVersion`) that the bundle supports.'),
+        .describe(
+          'The minimum iOS version that the bundle supports. A version name (`CFBundleShortVersionString`) such as `1.2.3`, or a version code (`CFBundleVersion`) if the app still uses version codes.',
+        ),
       iosEq: z
         .string()
         .optional()
         .describe(
-          'The exact iOS bundle version (`CFBundleVersion`) of the native binary that already includes this bundle. Devices on that version do not download it while they run their built-in bundle.',
+          'The exact iOS version of the native binary that already includes this bundle. A version name (`CFBundleShortVersionString`) such as `1.2.3`, or a version code (`CFBundleVersion`) if the app still uses version codes. Devices on that version do not download it while they run their built-in bundle.',
         ),
       json: z.boolean().optional().describe('Output in JSON format.'),
       path: z
@@ -338,20 +347,16 @@ export default defineCommand({
       appId,
       artifactType,
       channelName: channel,
-      eqAndroidAppVersionCode: androidEq,
-      eqElectronAppVersionCode: electronEq,
-      eqIosAppVersionCode: iosEq,
+      ...resolveAndroidAppVersionLimits(app, { eq: androidEq, max: androidMax, min: androidMin }),
+      ...resolveIosAppVersionLimits(app, { eq: iosEq, max: iosMax, min: iosMin }),
+      eqElectronAppVersionName: electronEq,
       gitCommitMessage: commitMessage,
       gitCommitRef: commitRef,
       gitCommitSha: commitSha,
       gitRef,
       customProperties: parseCustomProperties(customProperty),
-      maxAndroidAppVersionCode: androidMax,
-      maxElectronAppVersionCode: electronMax,
-      maxIosAppVersionCode: iosMax,
-      minAndroidAppVersionCode: androidMin,
-      minElectronAppVersionCode: electronMin,
-      minIosAppVersionCode: iosMin,
+      maxElectronAppVersionName: electronMax,
+      minElectronAppVersionName: electronMin,
       // Convert percentage from 0-100 to 0-1 for API
       rolloutPercentage: (rolloutPercentage ?? 100) / 100,
     });

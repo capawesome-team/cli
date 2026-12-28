@@ -201,9 +201,9 @@ describe('apps-liveupdates-register', () => {
         appId,
         url: bundleUrl,
         artifactType: 'zip',
-        eqElectronAppVersionCode: electronEq,
-        minElectronAppVersionCode: electronMin,
-        maxElectronAppVersionCode: electronMax,
+        eqElectronAppVersionName: electronEq,
+        minElectronAppVersionName: electronMin,
+        maxElectronAppVersionName: electronMax,
         rolloutPercentage: 0.01,
       })
       .matchHeader('Authorization', `Bearer ${testToken}`)
