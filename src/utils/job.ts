@@ -1,3 +1,4 @@
+import { JOB_POLLING_INTERVAL_IN_MS } from '@/config/consts.js';
 import jobsService from '@/services/jobs.js';
 import { JobDto } from '@/types/job.js';
 import { unescapeAnsi } from '@/utils/ansi.js';
@@ -35,7 +36,7 @@ export const waitForJobCompletion = async (options: {
         if (isWaitingForStart) {
           consola.start(`Waiting for ${label} to start (status: ${jobStatus})...`);
         }
-        await wait(3000);
+        await wait(JOB_POLLING_INTERVAL_IN_MS);
         continue;
       }
 
@@ -87,7 +88,7 @@ export const waitForJobCompletion = async (options: {
         }
       }
 
-      await wait(3000);
+      await wait(JOB_POLLING_INTERVAL_IN_MS);
     } catch (error) {
       consola.error('Error polling job status:', error);
       process.exit(1);

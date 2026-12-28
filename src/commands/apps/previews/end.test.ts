@@ -26,7 +26,7 @@ describe('apps-previews-end', () => {
   const testToken = 'test-token';
   const appId = '00000000-0000-0000-0000-000000000001';
   const previewId = '00000000-0000-0000-0000-000000000003';
-  const confirmationQuestion = 'Are you sure you want to end this preview? The link will stop working.';
+  const confirmationQuestion = 'Are you sure you want to end this preview? It cannot be restored.';
 
   beforeEach(() => {
     vi.clearAllMocks();

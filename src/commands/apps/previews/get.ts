@@ -1,5 +1,5 @@
 import appPreviewsService from '@/services/app-previews.js';
-import { getAppPreviewUrls, resolveAppPreviewStatus } from '@/utils/app-previews.js';
+import { addAppPreviewUrls, APP_PREVIEW_RELATIONS, resolveAppPreviewTableRow } from '@/utils/app-previews.js';
 import { withAuth } from '@/utils/auth.js';
 import consola from 'consola';
 import { z } from 'zod';
@@ -29,19 +29,13 @@ export default defineCommand({
     const appPreview = await appPreviewsService.findOne({
       appId,
       appPreviewId: previewId,
-      relations: 'appBuild,appBuild.appBuildArtifact',
+      relations: APP_PREVIEW_RELATIONS,
     });
-    const { qrCodeUrl, url } = await getAppPreviewUrls(appPreview.id);
+    const appPreviewWithUrls = await addAppPreviewUrls(appPreview);
     if (json) {
-      console.log(JSON.stringify({ ...appPreview, qrCodeUrl, url }, null, 2));
+      console.log(JSON.stringify(appPreviewWithUrls, null, 2));
     } else {
-      console.table({
-        id: appPreview.id,
-        appBuildId: appPreview.appBuildId,
-        status: resolveAppPreviewStatus(appPreview),
-        expiresAt: appPreview.expiresAt,
-        url,
-      });
+      console.table(resolveAppPreviewTableRow(appPreviewWithUrls));
       consola.success('Preview retrieved successfully.');
     }
   }),

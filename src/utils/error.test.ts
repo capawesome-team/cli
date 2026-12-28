@@ -17,4 +17,22 @@ describe('getMessageFromUnknownError', () => {
 
     expect(getMessageFromUnknownError(error)).toBe('Bad request.');
   });
+
+  it('should show the message of the API for a 503', () => {
+    const error = createAxiosError({ data: { message: 'Try again in a few seconds.' }, status: 503 });
+
+    expect(getMessageFromUnknownError(error)).toBe('Try again in a few seconds.');
+  });
+
+  it('should show the fixed text instead of the message of the API for a 502', () => {
+    const error = createAxiosError({ data: { message: 'Upstream answered: example error.' }, status: 502 });
+
+    expect(getMessageFromUnknownError(error)).toBe('An internal server error has occurred. Please try again later.');
+  });
+
+  it('should show the fixed text for a 500 without a message of the API', () => {
+    const error = createAxiosError({ data: '<html>Internal Server Error</html>', status: 500 });
+
+    expect(getMessageFromUnknownError(error)).toBe('An internal server error has occurred. Please try again later.');
+  });
 });

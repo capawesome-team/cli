@@ -7,7 +7,8 @@ import { z } from 'zod';
 import { defineCommand, defineOptions } from 'zodline';
 
 export default defineCommand({
-  description: 'End a preview. The link stops working and cannot be restored.',
+  description:
+    'End a preview. The link of a web preview stops working and the simulator of an Android or iOS preview stops. An ended preview cannot be restored.',
   options: defineOptions(
     z.object({
       appId: z.uuid({ message: 'App ID must be a UUID.' }).optional().describe('ID of the app.'),
@@ -37,7 +38,7 @@ export default defineCommand({
 
     // Confirm the end
     if (!options.yes && isInteractive()) {
-      const confirmed = await prompt('Are you sure you want to end this preview? The link will stop working.', {
+      const confirmed = await prompt('Are you sure you want to end this preview? It cannot be restored.', {
         type: 'confirm',
       });
       if (!confirmed) {

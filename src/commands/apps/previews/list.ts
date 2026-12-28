@@ -1,5 +1,5 @@
 import appPreviewsService from '@/services/app-previews.js';
-import { getAppPreviewUrls, resolveAppPreviewStatus } from '@/utils/app-previews.js';
+import { addAppPreviewUrls, APP_PREVIEW_RELATIONS, resolveAppPreviewTableRow } from '@/utils/app-previews.js';
 import { withAuth } from '@/utils/auth.js';
 import { isInteractive } from '@/utils/environment.js';
 import { promptAppSelection, promptOrganizationSelection } from '@/utils/prompt.js';
@@ -36,23 +36,13 @@ export default defineCommand({
       appBuildId: buildId,
       limit,
       offset,
-      relations: 'appBuild,appBuild.appBuildArtifact',
+      relations: APP_PREVIEW_RELATIONS,
     });
-    const appPreviewsWithUrls = await Promise.all(
-      foundAppPreviews.map(async (appPreview) => ({ ...appPreview, ...(await getAppPreviewUrls(appPreview.id)) })),
-    );
+    const appPreviewsWithUrls = await Promise.all(foundAppPreviews.map(addAppPreviewUrls));
     if (json) {
       console.log(JSON.stringify(appPreviewsWithUrls, null, 2));
     } else {
-      console.table(
-        appPreviewsWithUrls.map((appPreview) => ({
-          id: appPreview.id,
-          appBuildId: appPreview.appBuildId,
-          status: resolveAppPreviewStatus(appPreview),
-          expiresAt: appPreview.expiresAt,
-          url: appPreview.url,
-        })),
-      );
+      console.table(appPreviewsWithUrls.map(resolveAppPreviewTableRow));
       consola.success('Previews retrieved successfully.');
     }
   }),
