@@ -7,12 +7,12 @@ import { z } from 'zod';
 import { defineCommand, defineOptions } from 'zodline';
 
 export default defineCommand({
-  description: 'Save a screenshot of an Android or iOS preview as a PNG file.',
+  description: 'Save a screenshot of an Android or iOS preview as a JPEG file.',
   options: defineOptions(
     z.object({
       appId: z.uuid({ message: 'App ID must be a UUID.' }).optional().describe('ID of the app.'),
       previewId: z.uuid({ message: 'Preview ID must be a UUID.' }).optional().describe('ID of the preview.'),
-      path: z.string().optional().describe('Path where the PNG file should be saved.'),
+      path: z.string().optional().describe('Path where the JPEG file should be saved.'),
     }),
   ),
   action: withAuth(async (options) => {

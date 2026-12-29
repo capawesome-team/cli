@@ -40,13 +40,13 @@ describe('apps-previews-screenshot', () => {
 
   it('should write the bytes of the screenshot to the path', async () => {
     const outputDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'capawesome-cli-screenshot-'));
-    const outputPath = path.join(outputDirectory, 'screen.png');
-    const screenshot = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
+    const outputPath = path.join(outputDirectory, 'screen.jpg');
+    const screenshot = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
     try {
       const screenshotScope = nock(DEFAULT_API_BASE_URL)
         .get(`/v1/apps/${appId}/previews/${previewId}/screenshot`)
         .matchHeader('Authorization', `Bearer ${testToken}`)
-        .reply(200, screenshot, { 'Content-Type': 'image/png' });
+        .reply(200, screenshot, { 'Content-Type': 'image/jpeg' });
 
       await screenshotCommand.action({ appId, previewId, path: outputPath }, undefined);
 
