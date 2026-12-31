@@ -42,7 +42,9 @@ export default defineCommand({
           message: 'Apple reject if possible must be either `true` or `false`.',
         })
         .optional()
-        .describe('Cancel a submission waiting for review before submitting the new build (App Store Connect only).'),
+        .describe(
+          'Cancel a submission that Apple has not approved yet before submitting the new build (App Store Connect only).',
+        ),
       androidPackageName: z.string().optional().describe('Android package name for the destination.'),
       androidBuildArtifactType: z.enum(['aab', 'apk']).optional().describe('Android build artifact type (aab, apk).'),
       androidReleaseStatus: z
