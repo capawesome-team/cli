@@ -117,6 +117,7 @@ const config = defineConfig({
     'apps:previews:end': await import('@/commands/apps/previews/end.js').then((mod) => mod.default),
     'apps:previews:get': await import('@/commands/apps/previews/get.js').then((mod) => mod.default),
     'apps:previews:list': await import('@/commands/apps/previews/list.js').then((mod) => mod.default),
+    'apps:previews:logs': await import('@/commands/apps/previews/logs.js').then((mod) => mod.default),
     'apps:previews:press': await import('@/commands/apps/previews/press.js').then((mod) => mod.default),
     'apps:previews:screenshot': await import('@/commands/apps/previews/screenshot.js').then((mod) => mod.default),
     'apps:previews:snapshot': await import('@/commands/apps/previews/snapshot.js').then((mod) => mod.default),
