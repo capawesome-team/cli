@@ -276,6 +276,17 @@ describe('login', () => {
         expect(mockConsola.error).toHaveBeenCalledWith(message);
         expect(storedConfig).toEqual({});
       });
+
+      it('should print the waiting sign-in and exit when no input is allowed', async () => {
+        mockDeviceCodeRequest();
+        mockDeviceTokenError('authorization_pending');
+
+        await expect(loginCommand.action({ noInput: true }, undefined)).rejects.toThrow('Process exited with code 1');
+
+        expect(storedConfig).toEqual(pendingConfig);
+        expect(mockConsola.error).toHaveBeenCalledWith(NOT_SIGNED_IN_MESSAGE);
+        expect(mockOpen).not.toHaveBeenCalled();
+      });
     });
 
     describe('without a terminal', () => {
