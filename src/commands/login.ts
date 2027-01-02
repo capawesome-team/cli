@@ -23,11 +23,17 @@ export default defineCommand({
   options: defineOptions(
     z.object({
       json: z.boolean().optional().describe('Output in JSON format.'),
+      noInput: z
+        .boolean()
+        .optional()
+        .describe(
+          'Do not wait for the approval. If the sign-in is not approved yet, print the address and the code and exit.',
+        ),
       token: z.string().optional().describe('Token to use for authentication.'),
     }),
   ),
   action: async (options, args) => {
-    const { json, token } = options;
+    const { json, noInput, token } = options;
     if (token?.length === 0) {
       consola.error(`Please provide a valid token. ${await getTokenHint()}`);
       process.exit(1);
@@ -35,7 +41,7 @@ export default defineCommand({
     if (token && !json) {
       consola.start('Signing in...');
     }
-    storeToken(token ?? (await createSession({ json })).token);
+    storeToken(token ?? (await createSession({ json, noInput })).token);
     deletePendingDeviceCode();
     const user = await loadUser();
     // Read again, since the credential store keeps the token in this file when there is no keyring
@@ -48,12 +54,12 @@ export default defineCommand({
   },
 });
 
-const createSession = async (options: { json?: boolean }): Promise<SessionDto> => {
+const createSession = async (options: { json?: boolean; noInput?: boolean }): Promise<SessionDto> => {
   const deviceCode = readPendingDeviceCode() ?? (await createPendingDeviceCode());
   try {
     return await sessionsService.create({ deviceCode: deviceCode.deviceCode });
   } catch (error) {
-    if (!isInteractive()) {
+    if (options.noInput || !isInteractive()) {
       const pendingDeviceCode = await resolvePendingDeviceCode(error, { deviceCode });
       printPendingDeviceCode(pendingDeviceCode, { json: options.json });
       process.exit(1);
