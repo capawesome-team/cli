@@ -1,6 +1,6 @@
+import { CLI_CLIENT_ID } from '@/config/consts.js';
 import { CreateSessionDto, DeleteSessionDto, SessionDto } from '@/types/session.js';
 import httpClient, { HttpClient } from '@/utils/http-client.js';
-import authorizationService from '@/services/authorization-service.js';
 
 export interface SessionsService {
   create(dto: CreateSessionDto): Promise<SessionDto>;
@@ -15,16 +15,24 @@ class SessionsServiceImpl implements SessionsService {
   }
 
   async create(dto: CreateSessionDto): Promise<SessionDto> {
-    const response = await this.httpClient.post<SessionDto>(`/v1/sessions`, dto);
-    return response.data;
+    const response = await this.httpClient.post<{ access_token: string }>(`/v1/auth/device/token`, {
+      client_id: CLI_CLIENT_ID,
+      device_code: dto.deviceCode,
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+    });
+    return { token: response.data.access_token };
   }
 
   async delete(dto: DeleteSessionDto): Promise<void> {
-    await this.httpClient.delete(`/v1/sessions/${dto.id}`, {
-      headers: {
-        Authorization: `Bearer ${authorizationService.getCurrentAuthorizationToken()}`,
+    await this.httpClient.post(
+      `/v1/auth/revoke-session`,
+      { token: dto.token },
+      {
+        headers: {
+          Authorization: `Bearer ${dto.token}`,
+        },
       },
-    });
+    );
   }
 }
 

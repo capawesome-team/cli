@@ -1,13 +1,11 @@
 export interface CreateSessionDto {
-  code: string;
-  provider: 'code';
+  deviceCode: string;
 }
 
 export interface DeleteSessionDto {
-  id: string;
+  token: string;
 }
 
 export interface SessionDto {
-  id: string;
   token: string;
 }
