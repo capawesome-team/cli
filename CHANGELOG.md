@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [4.34.0](https://github.com/capawesome-team/cli/compare/v4.33.0...v4.34.0) (2027-01-02)
+
+
+### Features
+
+* **login:** add a --no-input option ([#319](https://github.com/capawesome-team/cli/issues/319)) ([e6ddbb3](https://github.com/capawesome-team/cli/commit/e6ddbb322be6965d6497c36fe4f559ae2ed73b48))
+* **login:** sign in without a terminal ([#317](https://github.com/capawesome-team/cli/issues/317)) ([0453acc](https://github.com/capawesome-team/cli/commit/0453acc16ec71d73d6648547e39e8cc00009f839))
+
+
+### Bug Fixes
+
+* **apps:destinations:** say what `--apple-reject-if-possible` cancels ([#313](https://github.com/capawesome-team/cli/issues/313)) ([567d69c](https://github.com/capawesome-team/cli/commit/567d69c0d16c26037f57ba12f7a0737922002c3f))
+
 ## [4.33.0](https://github.com/capawesome-team/cli/compare/v4.32.0...v4.33.0) (2026-12-24)
 
 
