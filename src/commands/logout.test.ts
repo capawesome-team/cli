@@ -32,33 +32,20 @@ describe('logout', () => {
     vi.restoreAllMocks();
   });
 
-  it('should delete session and clear credentials with session token', async () => {
-    const sessionToken = 'session-123';
+  it('should revoke the session by its token and clear the credentials', async () => {
+    const sessionToken = 'session-token-123';
     mockAuthorizationService.getCurrentAuthorizationToken.mockReturnValue(sessionToken);
 
-    // Set up nock to intercept the DELETE request
-    const scope = nock(DEFAULT_API_BASE_URL).delete('/v1/sessions/session-123').reply(200);
+    const scope = nock(DEFAULT_API_BASE_URL)
+      .post('/v1/auth/revoke-session', { token: sessionToken })
+      .matchHeader('Authorization', `Bearer ${sessionToken}`)
+      .reply(200, { status: true });
 
     await logoutCommand.action({}, undefined);
 
     expect(scope.isDone()).toBe(true);
     expect(mockCredentialStore.deleteToken).toHaveBeenCalled();
     expect(mockConsola.success).toHaveBeenCalledWith('Successfully signed out.');
-  });
-
-  it('should delete the session by its stored id when available', async () => {
-    mockAuthorizationService.getCurrentAuthorizationToken.mockReturnValue('session-token-xyz');
-    mockUserConfig.read.mockReturnValue({ sessionId: 'session-id-abc', token: 'session-token-xyz', userId: 'user-1' });
-
-    // The session must be deleted by its id, not by the token
-    const scope = nock(DEFAULT_API_BASE_URL).delete('/v1/sessions/session-id-abc').reply(200);
-
-    await logoutCommand.action({}, undefined);
-
-    expect(scope.isDone()).toBe(true);
-    expect(mockCredentialStore.deleteToken).toHaveBeenCalled();
-    // The session id and other sensitive fields must be cleared from the config
-    expect(mockUserConfig.write).toHaveBeenCalledWith({});
   });
 
   it('should only clear credentials with API token', async () => {
@@ -74,6 +61,24 @@ describe('logout', () => {
   it('should clear the user ID but preserve other flags', async () => {
     mockAuthorizationService.getCurrentAuthorizationToken.mockReturnValue('ca_abc123');
     mockUserConfig.read.mockReturnValue({ token: 'ca_abc123', userId: 'user-1', telemetryNoticeShown: true });
+
+    await logoutCommand.action({}, undefined);
+
+    expect(mockUserConfig.write).toHaveBeenCalledWith({ telemetryNoticeShown: true });
+  });
+
+  it('should clear the waiting sign-in', async () => {
+    mockAuthorizationService.getCurrentAuthorizationToken.mockReturnValue(null);
+    mockUserConfig.read.mockReturnValue({
+      pendingDeviceCode: {
+        deviceCode: 'device-code-123',
+        expiresAt: '2027-01-01T14:30:00.000Z',
+        intervalInSeconds: 5,
+        userCode: 'ABCD2345',
+        verificationUrl: 'https://example.com/device?user_code=ABCD2345',
+      },
+      telemetryNoticeShown: true,
+    });
 
     await logoutCommand.action({}, undefined);
 

@@ -9,7 +9,7 @@ export * from './app-device.js';
 export * from './app-google-service-account-key.js';
 export * from './app-provisioning-profile.js';
 export * from './app.js';
+export * from './device-code.js';
 export * from './organization.js';
-export * from './session-code.js';
 export * from './session.js';
 export * from './user.js';

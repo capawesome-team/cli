@@ -1,15 +1,15 @@
+import { DeviceCodeDto } from '@/types/device-code.js';
 import { getCodeFromUnknownError, getPathFromUnknownError, UserError } from '@/utils/error.js';
+import { appendFileSync, chmodSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { readUser, writeUser } from 'rc9';
 
 export interface IUserConfig {
-  // The non-secret id of the active session, persisted so `logout` can delete
-  // the correct session. The session token is kept in the secure credential store.
-  sessionId?: string;
+  pendingDeviceCode?: DeviceCodeDto;
+  telemetryNoticeShown?: boolean;
   token?: string;
   userId?: string;
-  telemetryNoticeShown?: boolean;
 }
 
 export interface UserConfig {
@@ -22,7 +22,9 @@ class UserConfigImpl implements UserConfig {
 
   read(): IUserConfig {
     try {
-      return readUser<IUserConfig>({ name: this.file });
+      // Older versions stored a `sessionId`. It is left out here, so the next write drops it.
+      const { sessionId, ...config } = readUser<IUserConfig & { sessionId?: string }>({ name: this.file });
+      return config;
     } catch (error) {
       this.rethrow(error);
     }
@@ -30,10 +32,18 @@ class UserConfigImpl implements UserConfig {
 
   write(config: IUserConfig): void {
     try {
+      this.restrictFileToOwner();
       writeUser<IUserConfig>(config, { name: this.file });
     } catch (error) {
       this.rethrow(error);
     }
+  }
+
+  /** Creates the file if it is missing, so that its content is never readable by others. */
+  private restrictFileToOwner(): void {
+    const path = this.getResolvedPath();
+    appendFileSync(path, '', { mode: 0o600 });
+    chmodSync(path, 0o600);
   }
 
   private rethrow(error: unknown): never {

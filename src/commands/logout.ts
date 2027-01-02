@@ -9,12 +9,16 @@ export default defineCommand({
   description: 'Sign out from the Capawesome Cloud Console.',
   action: async (options, args) => {
     const token = authorizationService.getCurrentAuthorizationToken();
-    // Clear the session id and user ID but keep other flags (e.g. the telemetry notice).
-    const { sessionId, token: _token, userId: _userId, ...persistentConfig } = userConfig.read();
+    // Clear the user ID but keep other flags (e.g. the telemetry notice).
+    // Clear the waiting sign-in too, so the next sign-in starts in the browser.
+    const {
+      pendingDeviceCode: _pendingDeviceCode,
+      token: _token,
+      userId: _userId,
+      ...persistentConfig
+    } = userConfig.read();
     if (token && !token.startsWith('ca_')) {
-      // Delete by the stored session id. Fall back to the token for sessions
-      // created before the token/id split, whose token equals the id.
-      await sessionsService.delete({ id: sessionId ?? token }).catch(() => {});
+      await sessionsService.delete({ token }).catch(() => {});
     }
     credentialStore.deleteToken();
     userConfig.write(persistentConfig);

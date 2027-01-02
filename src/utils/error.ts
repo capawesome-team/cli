@@ -53,6 +53,8 @@ const getErrorMessageFromAxiosError = (error: AxiosError): string => {
     message = 'The service is currently unavailable. Please try again later.';
   } else if (data?.message) {
     message = data.message;
+  } else if (data?.error_description) {
+    message = data.error_description;
   } else if (Array.isArray(data?.error) && data.error[0]?.message) {
     message = data.error[0].message;
   } else if (data?.error?.issues?.[0]?.message) {
