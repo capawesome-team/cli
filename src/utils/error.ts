@@ -47,12 +47,13 @@ const getErrorMessageFromAxiosError = (error: AxiosError): string => {
     message = 'No connection could be established. Please check your internet connection and try again.';
   } else if (error.response?.status === 401) {
     message = 'Your token is no longer valid. Please sign in again.';
-  } else if (error.response?.status === 500) {
+  } else if (data?.message && error.response?.status !== 502) {
+    message = data.message;
+  } else if (error.response?.status === 500 || error.response?.status === 502) {
+    // A 502 always shows the fixed text. Its message describes a service behind the API, which a user cannot act on.
     message = 'An internal server error has occurred. Please try again later.';
   } else if (error.response?.status === 503) {
     message = 'The service is currently unavailable. Please try again later.';
-  } else if (data?.message) {
-    message = data.message;
   } else if (Array.isArray(data?.error) && data.error[0]?.message) {
     message = data.error[0].message;
   } else if (data?.error?.issues?.[0]?.message) {

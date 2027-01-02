@@ -16,6 +16,13 @@ const unreadableFileErrorHints: Record<string, string> = {
   EPERM: readPermissionHint,
 };
 
+const unwritableFileErrorHints: Record<string, string> = {
+  EACCES: writePermissionHint,
+  EISDIR: 'Make sure that the path points to a file and not to a folder.',
+  ENOENT: 'Make sure that the folder exists or choose a different path.',
+  EPERM: writePermissionHint,
+};
+
 export const getFilesInDirectoryAndSubdirectories = async (
   path: string,
 ): Promise<{ href: string; mimeType: string; name: string; path: string }[]> => {
@@ -97,13 +104,14 @@ export const isDirectory = async (path: string): Promise<boolean> => {
   });
 };
 
-export const writeFile = async (path: string, data: string): Promise<void> => {
+export const writeFile = async (path: string, data: Buffer | string): Promise<void> => {
   try {
     await fs.promises.writeFile(path, data);
   } catch (error) {
     const code = getCodeFromUnknownError(error);
-    if (code === 'EACCES' || code === 'EPERM') {
-      throw new UserError(`The file could not be written: ${path}. ${writePermissionHint}`);
+    const hint = code ? unwritableFileErrorHints[code] : undefined;
+    if (hint) {
+      throw new UserError(`The file could not be written: ${path}. ${hint}`);
     }
     throw error;
   }

@@ -4,9 +4,19 @@ export interface JobLogDto {
   payload: string;
 }
 
+export type JobStatus =
+  | 'canceled'
+  | 'failed'
+  | 'in_progress'
+  | 'pending'
+  | 'queued'
+  | 'rejected'
+  | 'succeeded'
+  | 'timed_out';
+
 export interface JobDto {
   id: string;
-  status: string;
+  status: JobStatus;
   statusMessage?: string;
   appBuildId?: string;
   appDeploymentId?: string;

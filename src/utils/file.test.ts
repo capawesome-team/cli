@@ -153,8 +153,22 @@ describe('writeFile', () => {
     );
   });
 
-  it('should rethrow errors that are not related to permissions', async () => {
-    const error = createErrorWithCode('EISDIR');
+  it('should throw a user error if the path is a folder', async () => {
+    await expect(writeFile(directory, 'key')).rejects.toThrow(
+      `The file could not be written: ${directory}. Make sure that the path points to a file and not to a folder.`,
+    );
+  });
+
+  it('should throw a user error if the folder does not exist', async () => {
+    const path = pathModule.join(directory, 'missing', 'public.pem');
+
+    await expect(writeFile(path, 'key')).rejects.toThrow(
+      `The file could not be written: ${path}. Make sure that the folder exists or choose a different path.`,
+    );
+  });
+
+  it('should rethrow errors that are not related to the path or permissions', async () => {
+    const error = createErrorWithCode('ENOSPC');
     vi.spyOn(fs.promises, 'writeFile').mockRejectedValueOnce(error);
 
     await expect(writeFile(directory, 'key')).rejects.toBe(error);

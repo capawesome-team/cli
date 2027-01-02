@@ -2,6 +2,7 @@ import appBuildsService from '@/services/app-builds.js';
 import { getAppBuildShareUrls } from '@/utils/app-build-shares.js';
 import { withAuth } from '@/utils/auth.js';
 import { isInteractive } from '@/utils/environment.js';
+import { resolveExpiresAt } from '@/utils/expiration.js';
 import { prompt, promptAppSelection, promptOrganizationSelection } from '@/utils/prompt.js';
 import consola from 'consola';
 import { z } from 'zod';
@@ -93,10 +94,7 @@ export default defineCommand({
     }
 
     // Compute the expiration date if provided
-    const expiresAt =
-      expiresInDays !== undefined
-        ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000).toISOString()
-        : undefined;
+    const expiresAt = expiresInDays !== undefined ? resolveExpiresAt(expiresInDays) : undefined;
 
     const share = await appBuildsService.createShare({ appId, appBuildId: buildId, description, expiresAt });
     const { qrCodeUrl, webUrl } = await getAppBuildShareUrls(share.id);

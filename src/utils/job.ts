@@ -1,8 +1,37 @@
+import { JOB_POLLING_INTERVAL_IN_MS } from '@/config/consts.js';
 import jobsService from '@/services/jobs.js';
-import { JobDto } from '@/types/job.js';
+import { JobDto, JobLogDto, JobStatus } from '@/types/job.js';
 import { unescapeAnsi } from '@/utils/ansi.js';
 import { wait } from '@/utils/wait.js';
 import consola from 'consola';
+
+/**
+ * Prints the log lines of the job that `findJob` reads. It reads the job again for new lines until the job has finished.
+ */
+export const followJobLogs = async (findJob: () => Promise<JobDto | null | undefined>): Promise<void> => {
+  let lastPrintedLogNumber = 0;
+  while (true) {
+    const job = await findJob();
+    const newJobLogs = (job?.jobLogs ?? []).filter((jobLog) => jobLog.number > lastPrintedLogNumber);
+    for (const jobLog of newJobLogs) {
+      printJobLog(jobLog);
+      lastPrintedLogNumber = jobLog.number;
+    }
+    if (job && FINISHED_JOB_STATUSES.includes(job.status)) {
+      return;
+    }
+    await wait(JOB_POLLING_INTERVAL_IN_MS);
+  }
+};
+
+export const printJobLog = (jobLog: JobLogDto): void => {
+  console.log(unescapeAnsi(jobLog.payload));
+};
+
+/**
+ * The statuses after which a job does not change any more. A rejected job never gets a `finishedAt`, so only the status shows that it is over.
+ */
+const FINISHED_JOB_STATUSES: JobStatus[] = ['succeeded', 'failed', 'canceled', 'rejected', 'timed_out'];
 
 const getLabel = (job: JobDto): string => {
   if (job.appBuildId) {
@@ -35,7 +64,7 @@ export const waitForJobCompletion = async (options: {
         if (isWaitingForStart) {
           consola.start(`Waiting for ${label} to start (status: ${jobStatus})...`);
         }
-        await wait(3000);
+        await wait(JOB_POLLING_INTERVAL_IN_MS);
         continue;
       }
 
@@ -50,18 +79,12 @@ export const waitForJobCompletion = async (options: {
           .sort((a, b) => a.number - b.number);
 
         for (const log of newLogs) {
-          console.log(unescapeAnsi(log.payload));
+          printJobLog(log);
           lastPrintedLogNumber = log.number;
         }
       }
 
-      if (
-        jobStatus === 'succeeded' ||
-        jobStatus === 'failed' ||
-        jobStatus === 'canceled' ||
-        jobStatus === 'rejected' ||
-        jobStatus === 'timed_out'
-      ) {
+      if (FINISHED_JOB_STATUSES.includes(jobStatus)) {
         console.log();
         if (jobStatus === 'succeeded') {
           return job;
@@ -87,7 +110,7 @@ export const waitForJobCompletion = async (options: {
         }
       }
 
-      await wait(3000);
+      await wait(JOB_POLLING_INTERVAL_IN_MS);
     } catch (error) {
       consola.error('Error polling job status:', error);
       process.exit(1);

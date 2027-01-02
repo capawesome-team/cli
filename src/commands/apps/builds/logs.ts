@@ -1,8 +1,7 @@
 import appBuildsService from '@/services/app-builds.js';
-import { unescapeAnsi } from '@/utils/ansi.js';
 import { withAuth } from '@/utils/auth.js';
+import { followJobLogs } from '@/utils/job.js';
 import { prompt, promptAppSelection, promptOrganizationSelection } from '@/utils/prompt.js';
-import { wait } from '@/utils/wait.js';
 import consola from 'consola';
 import { isInteractive } from '@/utils/environment.js';
 import { z } from 'zod';
@@ -63,31 +62,9 @@ export default defineCommand({
       }
     }
 
-    let appBuildDto = await appBuildsService.findOne({ appId, appBuildId: buildId!, relations: 'job,job.jobLogs' });
-    let isFinished = !!appBuildDto.job?.finishedAt;
-    let lastLogNumber = 0;
-
-    if (isFinished) {
-      const logs = appBuildDto.job?.jobLogs || [];
-      for (const logEntry of logs) {
-        console.log(unescapeAnsi(logEntry.payload));
-      }
-    } else {
-      while (!isFinished) {
-        appBuildDto = await appBuildsService.findOne({ appId, appBuildId: buildId!, relations: 'job,job.jobLogs' });
-        isFinished = !!appBuildDto.job?.finishedAt;
-        const logs = appBuildDto.job?.jobLogs || [];
-
-        const newLogs = logs.filter((log) => log.number > lastLogNumber);
-        for (const logEntry of newLogs) {
-          console.log(unescapeAnsi(logEntry.payload));
-          lastLogNumber = logEntry.number;
-        }
-
-        if (!isFinished) {
-          await wait(3000);
-        }
-      }
-    }
+    await followJobLogs(async () => {
+      const appBuild = await appBuildsService.findOne({ appId, appBuildId: buildId, relations: 'job,job.jobLogs' });
+      return appBuild.job;
+    });
   }),
 });

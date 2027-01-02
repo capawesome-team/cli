@@ -70,6 +70,9 @@ class AppBuildsServiceImpl implements AppBuildsService {
 
   async findAll(dto: FindAllAppBuildsDto): Promise<AppBuildDto[]> {
     const params: Record<string, string> = {};
+    if (dto.jobStatus) {
+      params.jobStatus = dto.jobStatus;
+    }
     if (dto.limit !== undefined) {
       params.limit = dto.limit.toString();
     }
